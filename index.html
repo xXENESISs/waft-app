@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>WAFT - The World Animal Fight Tournament</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#000000">
+  <link rel="icon" type="image/webp" href="/images/pwa/icon-192.webp">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="WAFT">
+  <script defer src="/js/pwa-install.js"></script>
 </head>
 
 <body>
@@ -29,6 +36,7 @@
   <div class="hero-content">
     <h1>WAFT</h1>
     <p>The World Animal Fight Tournament</p>
+    <button type="button" class="hero-button" id="waft-install" hidden style="display:none; margin:16px auto 0; cursor:pointer;">Install WAFT</button>
 
     <div style="margin-top: 28px; display:grid; gap:22px; justify-content:center;">
       
