@@ -40,6 +40,7 @@ const ACTION_LABELS = Object.freeze({
 });
 
 const SPECIAL_NAMES = [
+  "Bökh Dominance",
   "Throat Bite",
   "Lethal Bite",
   "Arctic Storm",

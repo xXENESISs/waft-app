@@ -1,4 +1,5 @@
 export const sharedAnimalImageCandidates = {
+  "snow-leopard": ["./images/animals/mammals/snow-leopard.png"],
   "iberian-ribbed-newt": ["./images/animals/amphibians/iberian-ribbed-newt.png"],
   "iberian-skink": ["./images/animals/reptiles/iberian-skink.png"],
   "bombardier-beetle": ["./images/animals/arthropods/bombardier-beetle.png"]

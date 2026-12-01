@@ -1,4 +1,47 @@
 export const animals = {
+  "snow-leopard": {
+    "id": "snow-leopard",
+    "name": "Snow Leopard",
+    "scientificName": "Panthera uncia",
+    "category": "mammals",
+    "stats": {
+      "life": 72,
+      "attack": 84,
+      "defense": 61,
+      "resistance": 67,
+      "technique": 73,
+      "speed": 78,
+      "agility": 85,
+      "explosiveness": 80
+    },
+    "biomes": {
+      "favorable": [
+        "arctic",
+        "mountain"
+      ],
+      "neutral": [
+        "forest"
+      ],
+      "unfavorable": [
+        "desert",
+        "jungle",
+        "marine"
+      ]
+    },
+    "passive": {
+      "id": "sovereign-of-the-heights",
+      "name": "Sovereign of the Heights",
+      "description": "Agility and Explosiveness are doubled in Arctic and Mountain biomes, halved in Desert, and unchanged elsewhere."
+    },
+    "special": {
+      "id": "bokh-dominance",
+      "name": "Bökh Dominance",
+      "description": "Performs two independent normal-damage takedowns, each with its own accuracy and critical roll. Each successful hit steals stamina equal to 50% of actual HP damage, limited by available enemy stamina and missing own stamina. The second strike proceeds even if the first misses, unless either fighter is knocked out. These hits do not charge the user's special.",
+      "chargeType": "offensive",
+      "chargeHits": 5
+    }
+  },
+
   "sumatran-tiger": {
     id: "sumatran-tiger",
     name: "Sumatran Tiger",

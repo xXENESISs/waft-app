@@ -127,6 +127,10 @@ function estimateHitChance(fighter, defender, action, battle) {
         const evasion = calculateEvasion(defender, battle);
         return calculateHitChanceFromValues(precision, evasion);
       }
+      if (specialId === "bokh-dominance") {
+        const precision = getPrecisionForAction(fighter, defender, "normal", battle);
+        return calculateHitChanceFromValues(precision, calculateEvasion(defender, battle));
+      }
       if (specialId === "throat-bite") {
         const precision = getPrecisionForAction(fighter, defender, "normal", battle);
         const evasion = calculateEvasion(defender, battle);
@@ -352,6 +356,13 @@ function scoreGeneralSpecial(fighter, defender, battle) {
       score += battleHasEffect(battle, "oasis", fighter.id) ? 70 : 25;
       if (ownHp < 0.6 || ownStamina < 0.45) score += 25;
       break;
+    case "bokh-dominance": {
+      const missingStamina = Math.max(0, fighter.maxStamina - fighter.stamina);
+      const expectedDrain = Math.min(missingStamina, defender.stamina, getEffectiveStat(fighter, "attack", battle, defender, "special") * hitChance / 100);
+      score += 20 + expectedDrain * 0.65;
+      if (defender.phantomCurrentActive || defender.overinflationActive) score = -999;
+      break;
+    }
     case "raptorial-chain":
       score += hitChance >= 62 ? 45 : -20;
       if (enemyHp <= 0.3) score += 35;

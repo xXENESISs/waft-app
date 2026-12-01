@@ -2698,6 +2698,12 @@ function createTetrodotoxinEffect(duration = 2) {
 export function getEffectiveStat(fighter, stat, battle, opponent = null, actionType = null) {
   let value = fighter.stats[stat];
 
+  if (fighter.passive?.id === "sovereign-of-the-heights" &&
+      (stat === "agility" || stat === "explosiveness")) {
+    if (battle?.biome === "arctic" || battle?.biome === "mountain") value *= 2;
+    else if (battle?.biome === "desert") value *= 0.5;
+  }
+
   if (stat === "explosiveness" && (fighter.hornedLizardPermanentExplosivenessBonus || 0) > 0) {
     value += fighter.hornedLizardPermanentExplosivenessBonus || 0;
   }
@@ -3651,8 +3657,8 @@ function handlePostHitPassive(attacker, defender, battle, wasCritical, actionTyp
   applyCoconutOctopusPredatoryPressure(attacker, defender, battle);
 }
 
-function handleChargeGain(attacker, defender, hit, battle) {
-  if (hit && attacker.special?.chargeType === "offensive") {
+function handleChargeGain(attacker, defender, hit, battle, options = {}) {
+  if (hit && !options.suppressOffensiveCharge && attacker.special?.chargeType === "offensive") {
     gainSpecialCharge(attacker, 1, battle);
   }
 
@@ -3665,14 +3671,15 @@ function handleChargeGain(attacker, defender, hit, battle) {
   }
 }
 
-export function performAttack(attacker, defender, actionType, battle) {
-  const action = ACTIONS[actionType];
+export function performAttack(attacker, defender, actionType, battle, options = {}) {
+  const baseAction = ACTIONS[actionType];
+  const action = baseAction && options.displayName ? { ...baseAction, name: options.displayName } : baseAction;
 
   if (!action) {
     throw new Error("Unknown action type: " + actionType);
   }
 
-  const finalStaminaCost = getFinalActionStaminaCost(attacker, actionType, defender);
+  const finalStaminaCost = options.skipStaminaCost ? 0 : getFinalActionStaminaCost(attacker, actionType, defender);
   spendStamina(attacker, finalStaminaCost, battle);
 
   if (getThreeToedSlothMiteStaminaDiscount(attacker, actionType) > 0) {
@@ -3687,7 +3694,7 @@ export function performAttack(attacker, defender, actionType, battle) {
     );
   }
 
-  if (getRibbedGuardExtraStaminaCost(defender) > 0) {
+  if (!options.skipStaminaCost && getRibbedGuardExtraStaminaCost(defender) > 0) {
     addLog(
       battle,
       defender.name +
@@ -4026,7 +4033,7 @@ export function performAttack(attacker, defender, actionType, battle) {
   handleIguanaPassive(attacker, actionType, battle);
   handleFennecMirageProgress(attacker, battle, actionType);
   handlePostHitPassive(attacker, defender, battle, critical, actionType);
-  handleChargeGain(attacker, defender, true, battle);
+  handleChargeGain(attacker, defender, true, battle, options);
 
   performMarineEcho(attacker, defender, battle);
 
@@ -6005,10 +6012,39 @@ function performHornedLizardBloodyGouging(attacker, defender, battle) {
   finishBattleIfNeeded(battle);
 }
 
+function performSnowLeopardSpecial(attacker, defender, battle) {
+  consumeSpecialCharge(attacker);
+  addLog(battle, attacker.name + " uses Bökh Dominance.");
+  for (let strike = 1; strike <= 2; strike++) {
+    if (!attacker.alive || !defender.alive || battle.finished) break;
+    const hpBefore = defender.hp;
+    const result = performAttack(attacker, defender, "normal", battle, {
+      displayName: "Bökh Dominance — Takedown " + strike,
+      skipStaminaCost: true,
+      suppressOffensiveCharge: true
+    });
+    const actualDamage = Math.max(0, hpBefore - defender.hp);
+    if (result?.hit && actualDamage > 0 && attacker.alive &&
+        !defender.darwinsLarvalBlocksEffects && !defender.caudalAutotomyBlockedLastDirectHit) {
+      const stolen = Math.min(Math.round(actualDamage * 0.5), defender.stamina,
+        Math.max(0, attacker.maxStamina - attacker.stamina));
+      if (stolen > 0) {
+        spendStamina(defender, stolen, battle);
+        restoreStamina(attacker, stolen, battle);
+        addLog(battle, attacker.name + " steals " + stolen + " stamina from " + defender.name + " (Takedown " + strike + ").");
+      }
+    }
+    finishBattleIfNeeded(battle);
+  }
+}
+
 function performSpecialAction(attacker, defender, battle) {
   if (!attacker.special) return;
 
   switch (attacker.special.id) {
+    case "bokh-dominance":
+      performSnowLeopardSpecial(attacker, defender, battle);
+      break;
     case "lethal-bite":
     case "throat-bite":
       performTigerSpecial(attacker, defender, battle);
