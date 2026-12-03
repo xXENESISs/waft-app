@@ -127,7 +127,7 @@ function estimateHitChance(fighter, defender, action, battle) {
         const evasion = calculateEvasion(defender, battle);
         return calculateHitChanceFromValues(precision, evasion);
       }
-      if (specialId === "bokh-dominance") {
+      if (specialId === "bokh-dominance" || specialId === "cobra-breaker") {
         const precision = getPrecisionForAction(fighter, defender, "normal", battle);
         return calculateHitChanceFromValues(precision, calculateEvasion(defender, battle));
       }
@@ -163,7 +163,7 @@ function estimateAttackDamage(fighter, defender, action, battle) {
 
   switch (action) {
     case "quick":
-      return Math.max(1, Math.round((attack * 0.65) + (getEffectiveStat(fighter, "speed", battle, defender, action) * 0.15)));
+      return Math.max(1, Math.round(((attack * 0.65) + (getEffectiveStat(fighter, "speed", battle, defender, action) * 0.15)) * (fighter.passive?.id === "kick-cadence" ? 1.2732 : 1)));
     case "precise":
       return Math.max(1, Math.round((attack * 0.75) + (technique * 0.25)));
     case "explosive":
@@ -356,6 +356,11 @@ function scoreGeneralSpecial(fighter, defender, battle) {
       score += battleHasEffect(battle, "oasis", fighter.id) ? 70 : 25;
       if (ownHp < 0.6 || ownStamina < 0.45) score += 25;
       break;
+    case "cobra-breaker": {
+      score += hasEffect(defender, "cobra-breaker-defense") ? 10 : 55;
+      if (defender.phantomCurrentActive || defender.overinflationActive) score = -999;
+      break;
+    }
     case "bokh-dominance": {
       const missingStamina = Math.max(0, fighter.maxStamina - fighter.stamina);
       const expectedDrain = Math.min(missingStamina, defender.stamina, getEffectiveStat(fighter, "attack", battle, defender, "special") * hitChance / 100);
@@ -687,6 +692,9 @@ function chooseGenericAnimalAction(fighter, defender, battle) {
   const extra = {};
 
   switch (fighter.passive?.id) {
+    case "kick-cadence":
+      extra.quick = staminaRatio(fighter) > 0.35 ? 28 : 0;
+      break;
     case "momentum":
       extra.normal = 20;
       extra.precise = 20;

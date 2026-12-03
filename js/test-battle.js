@@ -446,7 +446,7 @@ const ACTION_INFO = {
   },
   quick: {
     title: "Quick Attack",
-    desc: "Acts before normal attacks thanks to higher priority. Cost 20"
+    desc: "Acts before normal attacks thanks to higher priority. Cost 20 (Secretarybird: 25)"
   },
   precise: {
     title: "Precise Attack",

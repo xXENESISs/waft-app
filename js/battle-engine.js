@@ -2986,7 +2986,7 @@ export function restoreStamina(fighter, amount, battle = null) {
 function getActionExtraStaminaCost(fighter, actionType, opponent) {
   if (!ACTIONS[actionType]) return 0;
 
-  let extraCost = 0;
+  let extraCost = fighter.passive?.id === "kick-cadence" && actionType === "quick" ? 5 : 0;
 
   if (isOffensiveActionTargeting(actionType, fighter)) {
     if (opponent?.passive?.id === "suffocating-humidity" && humidityIsActive(opponent)) {
@@ -3662,11 +3662,11 @@ function handleChargeGain(attacker, defender, hit, battle, options = {}) {
     gainSpecialCharge(attacker, 1, battle);
   }
 
-  if (hit && defender.special?.chargeType === "defensive") {
+  if (hit && !options.suppressAllCharge && defender.special?.chargeType === "defensive") {
     gainSpecialCharge(defender, 1, battle);
   }
 
-  if (hit && isBombardierBeetle(defender)) {
+  if (hit && !options.suppressAllCharge && isBombardierBeetle(defender)) {
     gainSpecialCharge(defender, 1, battle);
   }
 }
@@ -3770,6 +3770,7 @@ export function performAttack(attacker, defender, actionType, battle, options = 
     isCircadianNight(battle);
 
   const hit =
+    options.guaranteedHit ||
     nextAttackBuff.guaranteedHit ||
     matamataAmbushReady ||
     circadianNightGuaranteedHit ||
@@ -3941,6 +3942,9 @@ export function performAttack(attacker, defender, actionType, battle, options = 
     );
   }
 
+  if (options.baseDamageOverride != null) baseDamage = Math.max(1, Math.round(options.baseDamageOverride));
+  if (options.damageMultiplier != null) baseDamage = Math.max(1, Math.round(baseDamage * options.damageMultiplier));
+
   const critChance = calculateCriticalChance(attacker, battle, actionType);
   let critical = rollCritical(critChance);
 
@@ -4037,11 +4041,31 @@ export function performAttack(attacker, defender, actionType, battle, options = 
 
   performMarineEcho(attacker, defender, battle);
 
+  if (attacker.passive?.id === "kick-cadence" && actionType === "quick" && !options.cadenceBonus) {
+    const probabilities = [0.4, 0.3, 0.2, 0.1];
+    const bonusBaseDamage = baseDamage * 0.5;
+    for (let i = 0; i < probabilities.length; i++) {
+      if (!attacker.alive || !defender.alive || battle.finished) break;
+      if (Math.random() >= probabilities[i]) break;
+      const bonus = performAttack(attacker, defender, "quick", battle, {
+        displayName: "Kick Cadence — Kick " + (i + 2),
+        guaranteedHit: true,
+        baseDamageOverride: bonusBaseDamage,
+        skipStaminaCost: true,
+        suppressOffensiveCharge: true,
+        suppressAllCharge: true,
+        cadenceBonus: true
+      });
+      if (!bonus?.hit) break;
+    }
+  }
+
   return {
     hit: true,
     damage: finalDamage,
     critical,
-    hitChance
+    hitChance,
+    baseDamage
   };
 }
 
@@ -6038,10 +6062,47 @@ function performSnowLeopardSpecial(attacker, defender, battle) {
   }
 }
 
+function performSecretarybirdSpecial(attacker, defender, battle) {
+  consumeSpecialCharge(attacker);
+  addLog(battle, attacker.name + " uses Cobra Breaker.");
+  const hpBefore = defender.hp;
+  const result = performAttack(attacker, defender, "normal", battle, {
+    displayName: "Cobra Breaker",
+    damageMultiplier: 2,
+    skipStaminaCost: true,
+    suppressOffensiveCharge: true
+  });
+  const actualDamage = Math.max(0, hpBefore - defender.hp);
+  if (!result?.hit || actualDamage <= 0 || defender.darwinsLarvalBlocksEffects ||
+      defender.caudalAutotomyBlockedLastDirectHit) return;
+  if (defender.alive) {
+    addEffect(defender, {
+      id: "cobra-breaker-defense",
+      name: "Cobra Breaker",
+      duration: 3,
+      stackable: false,
+      modifiers: { defensePct: -50 }
+    }, battle);
+    const effect = defender.effects.find(e => e.id === "cobra-breaker-defense");
+    addLog(battle, defender.name + "'s Defense changes by " + (effect?.modifiers?.defensePct ?? -50) + "% for 3 turns (Cobra Breaker).");
+  }
+  if (result.critical && attacker.alive) {
+    const stolen = Math.min(50, defender.stamina, Math.max(0, attacker.maxStamina - attacker.stamina));
+    if (stolen > 0) {
+      spendStamina(defender, stolen, battle);
+      restoreStamina(attacker, stolen, battle);
+      addLog(battle, attacker.name + " steals " + stolen + " stamina from " + defender.name + " (Cobra Breaker).");
+    }
+  }
+}
+
 function performSpecialAction(attacker, defender, battle) {
   if (!attacker.special) return;
 
   switch (attacker.special.id) {
+    case "cobra-breaker":
+      performSecretarybirdSpecial(attacker, defender, battle);
+      break;
     case "bokh-dominance":
       performSnowLeopardSpecial(attacker, defender, battle);
       break;

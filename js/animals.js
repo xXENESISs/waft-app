@@ -1327,11 +1327,11 @@ export const animals = {
         "mountain"
       ],
       "neutral": [
-        "forest"
+        "forest",
+        "jungle"
       ],
       "unfavorable": [
         "desert",
-        "jungle",
         "marine"
       ]
     },
@@ -1347,5 +1347,47 @@ export const animals = {
       "chargeType": "offensive",
       "chargeHits": 5
     }
+  },
+  "secretarybird": {
+    "id": "secretarybird",
+    "name": "Secretarybird",
+    "scientificName": "Sagittarius serpentarius",
+    "category": "birds",
+    "stats": {
+      "life": 73,
+      "attack": 74,
+      "defense": 68,
+      "resistance": 79,
+      "speed": 71,
+      "technique": 77,
+      "agility": 76,
+      "explosiveness": 82
+    },
+    "biomes": {
+      "favorable": [
+        "desert",
+        "forest"
+      ],
+      "neutral": [
+        "mountain",
+        "jungle"
+      ],
+      "unfavorable": [
+        "arctic",
+        "marine"
+      ]
+    },
+    "passive": {
+      "id": "kick-cadence",
+      "name": "Kick Cadence",
+      "description": "Each successful Quick Attack has a 40% chance to trigger a second kick, followed by conditional 30%, 20% and 10% chances. Each bonus kick automatically hits, deals 50% of the first kick's pre-critical damage, and rolls its own critical. Bonus kicks cost no stamina and grant no special charges. Quick Attacks cost 25 stamina instead of 20."
+    },
+    "special": {
+      "id": "cobra-breaker",
+      "name": "Cobra Breaker",
+      "description": "Deals double normal attack damage, with normal accuracy and an independent critical roll. On a damaging hit, reduces enemy Defense by 50% for the next 3 turns (non-stackable). On a critical hit, steals up to 50 stamina, limited by available enemy stamina and own missing stamina. Does not trigger Kick Cadence.",
+      "chargeType": "offensive",
+      "chargeHits": 5
+    }
   }
-}
+};
