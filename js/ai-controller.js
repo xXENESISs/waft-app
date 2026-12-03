@@ -682,6 +682,42 @@ function chooseBombardierBeetleAction(fighter, defender, battle) {
   return makeDecision(bestAttack?.action || fallbackAction(fighter, battle), { reason: "Build reactants and pressure." });
 }
 
+function chooseSecretarybirdAction(fighter, defender, battle) {
+  const specialScore = scoreGeneralSpecial(fighter, defender, battle);
+  if (specialScore > 75) return makeDecision("special", { reason: "Cobra Breaker opens the enemy defense." });
+  const ratio = staminaRatio(fighter);
+  const weakened = hasEffect(defender, "cobra-breaker-defense");
+  const costs = { normal:5, quick:25, precise:20, explosive:30 };
+  let best = null;
+  for (const action of ATTACK_ACTIONS) {
+    if (!canUseAction(fighter, action, battle)) continue;
+    const cost = costs[action];
+    const after = {...fighter, stamina: Math.max(0, fighter.stamina - cost)};
+    const attack = getEffectiveStat(after, "attack", battle, defender, action);
+    const defense = getEffectiveStat(defender, "defense", battle);
+    const base = Math.max(1, Math.round(attack * (70 + (attack - defense) / 4) / 100));
+    const precision = getPrecisionForAction(after, defender, action, battle);
+    const chance = Math.min(100, calculateHitChanceFromValues(precision, calculateEvasion(defender, battle)) + (action === "precise" ? 20 : 0)) / 100;
+    const crit = Math.min(100, Math.max(0, getEffectiveStat(after, "explosiveness", battle, defender, action) * .4 + (action === "explosive" ? 20 : 0))) / 100;
+    const multiplier = action === "quick" ? 1.2732 : action === "precise" ? 1.1 : action === "explosive" ? 1.2 : 1;
+    const expected = base * multiplier * (1 + crit * .5) * chance;
+    const conservation = .5 * cost * (ratio < .55 ? 1.6 : 1);
+    let score = expected - conservation + (action === "quick" ? 8 + (weakened ? 5 : 0) : 0);
+    if (defender.hp <= base && action === "quick") score += 12;
+    if (ratio > .65 && defender.hp <= base * multiplier) score += 10 * chance;
+    if (action === "normal" && after.stamina >= fighter.maxStamina * .5 && ratio < .58) score += 4;
+    if (!best || score > best.score) best = {action,score,base};
+  }
+  if (canUseAction(fighter, "concentration", battle) &&
+      !weakened && !(best && defender.hp <= best.base) &&
+      (ratio < .13 || (ratio < .20 && hpRatio(fighter) < .35)) &&
+      !battleHasEffect(battle,"oasis",defender.id) && !defender.matamataAmbushReady) {
+    return makeDecision("concentration", {reason:"Preserve stamina before severe fatigue."});
+  }
+  if (specialScore > 35 && (!best || specialScore > best.score + 15)) return makeDecision("special",{reason:"Cobra Breaker."});
+  return makeDecision(best?.action || fallbackAction(fighter,battle), {reason:"Balance kick cadence and stamina."});
+}
+
 function chooseGenericAnimalAction(fighter, defender, battle) {
   const specialScore = scoreGeneralSpecial(fighter, defender, battle);
 
@@ -787,6 +823,9 @@ export function chooseAIAction(battle, fighterOrKey, options = {}) {
   let decision;
 
   switch (fighter.id) {
+    case "secretarybird":
+      decision = chooseSecretarybirdAction(fighter, defender, battle);
+      break;
     case "darwins-frog":
       decision = chooseDarwinsFrogAction(fighter, defender, battle);
       break;
